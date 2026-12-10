@@ -264,6 +264,49 @@ def main_lang(projects):
     return {'primary': next(iter(shares)), 'shares': shares}
 
 
+def add_project(out, manifest, name, turns, session_ep, session_lang, max_turns=0, default_ep='cli'):
+    """Write one project's turns to <out>/<name>.json and record it in the manifest.
+    Shared by every source extractor (Claude Code, GitHub Copilot, ...)."""
+    if not turns:
+        return
+    turns.sort(key=lambda t: t['ts'])
+    if max_turns:
+        turns = turns[-max_turns:]
+    finish(turns)
+    for i, t in enumerate(turns, 1):
+        t['tid'] = f'{name}#{i:04d}'                   # globally unique: full project name + sequence
+    fname = re.sub(r'[^A-Za-z0-9_.-]', '_', name) + '.json'
+    (out / fname).write_text(json.dumps({'project': name, 'turns': turns}, ensure_ascii=False, separators=(',', ':')))
+    sessions = {}
+    for t in turns:
+        s = sessions.setdefault(t['session'], {'first': t['ts'], 'last': t['ts'], 'turns': 0, 'chars': 0,
+                                               'title': re.sub(r'\s+', ' ', t['user'])[:60],
+                                               'entrypoint': session_ep.get(t['session'], default_ep),
+                                               'langs': session_lang.get(t['session'], {})})
+        s['last'] = t['ts']; s['turns'] += 1; s['chars'] += len(json.dumps(t, ensure_ascii=False))
+    manifest['projects'][name] = {'file': fname, 'turns': len(turns),
+                                  'chars': sum(s['chars'] for s in sessions.values()),
+                                  'sessions': sessions}
+
+
+def write_manifest(out, manifest):
+    tot_t = sum(p['turns'] for p in manifest['projects'].values())
+    tot_c = sum(p['chars'] for p in manifest['projects'].values())
+    manifest['total_turns'], manifest['total_chars'] = tot_t, tot_c
+    by_ep = {}
+    for p in manifest['projects'].values():
+        for s in p['sessions'].values():
+            by_ep[s['entrypoint']] = by_ep.get(s['entrypoint'], 0) + s['turns']
+    manifest['turns_by_entrypoint'] = by_ep
+    manifest['lang'] = main_lang(manifest['projects'])
+    manifest['est_tokens'] = int(tot_c * 1.15)          # rater reading + writing, observed ~1.1–1.2 tokens per char
+    (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+    print(json.dumps({k: manifest[k] for k in ('since', 'until', 'total_turns', 'total_chars', 'est_tokens',
+                                               'turns_by_entrypoint', 'excluded_sessions', 'lang')}, ensure_ascii=False))
+    for n, p in sorted(manifest['projects'].items(), key=lambda x: -x[1]['chars']):
+        print(f"  {n}: {p['turns']} turns, {p['chars']} chars")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
@@ -292,7 +335,8 @@ def main():
     skip = [e.strip() for e in a.skip_entrypoints.split(',') if e.strip()]
     manifest = {'since': since.date().isoformat(), 'until': (until - timedelta(seconds=1)).date().isoformat(),
                 'projects': {}, 'created': now.isoformat(timespec='seconds'),
-                'entrypoint_filter': {'only': sorted(only), 'skip': skip}, 'excluded_sessions': {}}
+                'entrypoint_filter': {'only': sorted(only), 'skip': skip}, 'excluded_sessions': {},
+                'agent': 'claude-code'}
     session_ep, session_lang = {}, {}
     for pdir in sorted(p for p in root.iterdir() if p.is_dir()):
         if is_scratch(pdir.name):
@@ -313,41 +357,8 @@ def main():
                 turns.extend(got)
                 session_ep[got[0]['session']] = ep
                 session_lang[got[0]['session']] = langs
-        if not turns:
-            continue
-        turns.sort(key=lambda t: t['ts'])
-        if a.max_turns_per_project:
-            turns = turns[-a.max_turns_per_project:]
-        finish(turns)
-        for i, t in enumerate(turns, 1):
-            t['tid'] = f'{name}#{i:04d}'               # globally unique: full project name + sequence
-        fname = re.sub(r'[^A-Za-z0-9_.-]', '_', name) + '.json'
-        (out / fname).write_text(json.dumps({'project': name, 'turns': turns}, ensure_ascii=False, separators=(',', ':')))
-        sessions = {}
-        for t in turns:
-            s = sessions.setdefault(t['session'], {'first': t['ts'], 'last': t['ts'], 'turns': 0, 'chars': 0,
-                                                   'title': re.sub(r'\s+', ' ', t['user'])[:60],
-                                                   'entrypoint': session_ep.get(t['session'], 'cli'),
-                                                   'langs': session_lang.get(t['session'], {})})
-            s['last'] = t['ts']; s['turns'] += 1; s['chars'] += len(json.dumps(t, ensure_ascii=False))
-        manifest['projects'][name] = {'file': fname, 'turns': len(turns),
-                                      'chars': sum(s['chars'] for s in sessions.values()),
-                                      'sessions': sessions}
-    tot_t = sum(p['turns'] for p in manifest['projects'].values())
-    tot_c = sum(p['chars'] for p in manifest['projects'].values())
-    manifest['total_turns'], manifest['total_chars'] = tot_t, tot_c
-    by_ep = {}
-    for p in manifest['projects'].values():
-        for s in p['sessions'].values():
-            by_ep[s['entrypoint']] = by_ep.get(s['entrypoint'], 0) + s['turns']
-    manifest['turns_by_entrypoint'] = by_ep
-    manifest['lang'] = main_lang(manifest['projects'])
-    manifest['est_tokens'] = int(tot_c * 1.15)          # rater reading + writing, observed ~1.1–1.2 tokens per char
-    (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
-    print(json.dumps({k: manifest[k] for k in ('since', 'until', 'total_turns', 'total_chars', 'est_tokens',
-                                               'turns_by_entrypoint', 'excluded_sessions', 'lang')}, ensure_ascii=False))
-    for n, p in sorted(manifest['projects'].items(), key=lambda x: -x[1]['chars']):
-        print(f"  {n}: {p['turns']} turns, {p['chars']} chars")
+        add_project(out, manifest, name, turns, session_ep, session_lang, a.max_turns_per_project)
+    write_manifest(out, manifest)
 
 
 if __name__ == '__main__':

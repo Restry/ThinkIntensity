@@ -2,14 +2,27 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-A Claude Code plugin that measures how much critical thinking **you** put into working with AI, based on your own local session history.
+A plugin that measures how much critical thinking **you** put into working with an AI coding agent, based on your own local session history. It runs in **Claude Code** and in **GitHub Copilot (VS Code)**, and reads the transcripts of either.
 
+> This is a multi-agent fork of [10XTeams/ThinkIntensity](https://github.com/10XTeams/ThinkIntensity) (MIT). The rubric, scoring and report are upstream's; this fork adds other agents. Supported now: Claude Code, GitHub Copilot in VS Code. Planned: Codex, Hermes, Pi, Antigravity.
+
+**Claude Code**
 ```
-/plugin marketplace add 10XTeams/ThinkIntensity
+/plugin marketplace add Restry/ThinkIntensity
 /plugin install think-intensity@think-intensity
 ```
+Then ask: *"Evaluate my think intensity for the last 30 days."*
 
-Then ask Claude Code: *"Evaluate my think intensity for the last 30 days."*
+**GitHub Copilot (VS Code)**
+
+Agent plugins are a preview feature of recent VS Code builds. Either:
+- Command Palette → **Chat: Install Plugin from Source** → `https://github.com/Restry/ThinkIntensity`, or
+- add the marketplace in Settings, then install **think-intensity** from **Agent Customizations → Plugins**:
+  ```json
+  "chat.plugins.marketplaces": ["Restry/ThinkIntensity"]
+  ```
+
+Then, in Copilot Chat in **Agent** mode: `/think-intensity quick re-test of the last 30 days` (or just ask in plain words). Python 3 must be available where Copilot's terminal runs. In a WSL window, the Windows-side Copilot sessions under `/mnt/c/Users/*/AppData/Roaming/Code/User` are found automatically.
 
 ## Why
 
@@ -85,14 +98,16 @@ You choose which projects and conversations are included, see an estimated token
 <details>
 <summary><b>Scope</b></summary>
 
-Only **interactive Claude Code on this machine** (`~/.claude/projects`) is included.
+Only transcripts stored on **this machine** are read: interactive Claude Code (`~/.claude/projects`, via `extract.py`) or GitHub Copilot Chat in VS Code (`<VS Code user data>/workspaceStorage/*/chatSessions` and `globalStorage/emptyWindowChatSessions`, via `extract_copilot.py`). Each run rates one agent; merge runs to see both. The table below is for Claude Code.
 
 | | |
 |---|---|
 | ✅ Included | Terminal; VS Code extension and forks (Cursor, Windsurf…); JetBrains; Neovim / Emacs via IDE protocol; Claude Desktop Code tab |
 | ❌ Programmatic | `sdk-*` sessions (`claude -p`, Agent SDK) are excluded by default. This also excludes Agent-SDK front-ends such as Zed (ACP) |
 | ❌ Not local | claude.ai/code and cloud sessions; GitHub Actions; Claude in Slack; regular claude.ai / Desktop chats |
-| ❌ Other tools | Codex, GitHub Copilot, etc. |
+| ❌ Other tools | Codex, Cursor's own agent, etc. (GitHub Copilot in VS Code has its own extractor; Copilot CLI and Copilot on github.com are not read) |
+
+For Copilot: requests sent by the **Try Again** button are dropped; turns run in **Autopilot** are marked, and questions Autopilot answered for you are not counted as your decisions.
 
 Context your editor attaches (open file, selection) doesn't count as your words. Use `--skip-entrypoints ''` to keep every source, or `--entrypoints cli,claude-vscode` to choose which ones to keep.
 </details>
@@ -105,7 +120,7 @@ Run the plugin on each machine, then copy each `~/.think-intensity/runs/<run>/` 
 
 ## Privacy
 
-- It reads local transcripts only. Scoring runs as subagents under your own Claude account.
+- It reads local transcripts only. Scoring runs as subagents under your own Claude or GitHub Copilot account.
 - All output goes to `~/.think-intensity/runs/<timestamp>/`. Nothing is uploaded.
 - The report quotes you, so read it before you share it.
 
@@ -133,11 +148,13 @@ A 16-item self-assessment scorecard (Chinese) that maps to these instruments is 
 ## Layout
 
 ```
-agents/ti-rater.md          rater and case writer (fixed model)
+agents/ti-rater.md          rater and case writer (Claude format; VS Code maps it for Copilot)
 skills/think-intensity/
   SKILL.md                  extract → select → batch → rate → re-rate → aggregate → retell cases → report
   references/               rubric.md, calibration.md
   scripts/                  Python 3, no dependencies
+    extract.py              Claude Code transcripts
+    extract_copilot.py      GitHub Copilot Chat (VS Code) transcripts
   assets/                   report.html, i18n/
 docs/                       self-assessment scorecard
 ```

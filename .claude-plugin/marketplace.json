@@ -1,11 +1,13 @@
 {
   "name": "think-intensity",
-  "owner": { "name": "Think Strength" },
+  "owner": {
+    "name": "Restry"
+  },
   "plugins": [
     {
       "name": "think-intensity",
       "source": "./",
-      "description": "Evaluate the critical thinking you invest in Claude Code collaboration: five dimensions, five attitudes, a reliance spectrum by task type, local HTML/PDF report."
+      "description": "Evaluate the critical thinking you invest when working with an AI coding agent (Claude Code, GitHub Copilot in VS Code): five dimensions, five attitudes, a reliance spectrum by task type, local HTML/PDF report."
     }
   ]
 }

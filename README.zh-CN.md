@@ -2,14 +2,27 @@
 
 [English](README.md) · **简体中文**
 
-一个 Claude Code 插件：根据你本机的会话记录，评估**你**在和 AI 协作时投入了多少批判性思维。
+一个插件：根据你本机的会话记录，评估**你**在和 AI 编程助手协作时投入了多少批判性思维。它能在 **Claude Code** 和 **GitHub Copilot（VS Code）** 里运行，两边的会话记录都能评。
 
+> 本仓库是 [10XTeams/ThinkIntensity](https://github.com/10XTeams/ThinkIntensity)（MIT 许可）的多 Agent 版本。评分细则、打分和报告都来自原项目，这里只增加对其他 Agent 的支持。已支持：Claude Code、VS Code 里的 GitHub Copilot。计划支持：Codex、Hermes、Pi、Antigravity。
+
+**Claude Code**
 ```
-/plugin marketplace add 10XTeams/ThinkIntensity
+/plugin marketplace add Restry/ThinkIntensity
 /plugin install think-intensity@think-intensity
 ```
+然后说："评测我最近 30 天的思考强度"。
 
-然后对 Claude Code 说："评测我最近 30 天的思考强度"。
+**GitHub Copilot（VS Code）**
+
+插件功能需要较新的 VS Code，目前还是预览功能。两种装法任选一种：
+- 命令面板 → **Chat: Install Plugin from Source** → 输入 `https://github.com/Restry/ThinkIntensity`；
+- 在设置里加上插件市场，再到 **Agent Customizations → Plugins** 安装 **think-intensity**：
+  ```json
+  "chat.plugins.marketplaces": ["Restry/ThinkIntensity"]
+  ```
+
+装好后在 Copilot Chat 的 **Agent** 模式里输入 `/think-intensity 快速复测一下我最近 30 天的思考强度`，或者直接用大白话说。Copilot 运行终端命令的那台机器上需要有 Python 3。在 WSL 窗口里运行时，会自动找到 Windows 那边 `/mnt/c/Users/*/AppData/Roaming/Code/User` 下的 Copilot 会话。
 
 ## 为什么
 
@@ -85,14 +98,16 @@ Think Intensity 按你实际做了什么来告诉你处在哪个位置，而不�
 <details>
 <summary><b>评测范围</b></summary>
 
-只评**在本机交互使用的 Claude Code**（`~/.claude/projects`）。
+只读**本机**的会话记录：交互使用的 Claude Code（`~/.claude/projects`，用 `extract.py` 提取），或 VS Code 里的 GitHub Copilot Chat（VS Code 用户数据目录下的 `workspaceStorage/*/chatSessions` 和 `globalStorage/emptyWindowChatSessions`，用 `extract_copilot.py` 提取）。每次只评一个 Agent，想一起看就用合并模式。下表说的是 Claude Code。
 
 | | |
 |---|---|
 | ✅ 包含 | 终端；VS Code 扩展及 Cursor、Windsurf 等；JetBrains；通过 IDE 协议接入的 Neovim / Emacs；Claude Desktop 的 Code 标签页 |
 | ❌ 程序化调用 | `sdk-*` 会话（`claude -p`、Agent SDK）默认排除，Zed（ACP）等基于 Agent SDK 的前端也因此被排除 |
 | ❌ 不在本机 | claude.ai/code 与云端会话；GitHub Actions；Slack 里的 Claude；claude.ai / Desktop 普通聊天 |
-| ❌ 其他工具 | Codex、GitHub Copilot 等 |
+| ❌ 其他工具 | Codex、Cursor 自带的 Agent 等（VS Code 里的 GitHub Copilot 有单独的提取脚本；Copilot CLI 和 github.com 上的 Copilot 不读） |
+
+Copilot 的记录里，点 **Try Again** 按钮自动发出的请求会被去掉；开着 **Autopilot** 的轮次会单独标出，Autopilot 替你回答的选择题不算你的决定。
 
 编辑器自动附带的打开文件和选中代码不算你写的话。`--skip-entrypoints ''` 保留全部来源，`--entrypoints cli,claude-vscode` 只收你指定的来源。
 </details>
@@ -105,7 +120,7 @@ Think Intensity 按你实际做了什么来告诉你处在哪个位置，而不�
 
 ## 隐私
 
-- 只读本机记录，评分在你自己的 Claude 账号下由子代理完成。
+- 只读本机记录，评分在你自己的 Claude 或 GitHub Copilot 账号下由子代理完成。
 - 所有输出都写在 `~/.think-intensity/runs/<时间>/`，不上传。
 - 报告里有你的原话，分享前请先看一遍。
 
@@ -133,11 +148,13 @@ Think Intensity 按你实际做了什么来告诉你处在哪个位置，而不�
 ## 目录
 
 ```
-agents/ti-rater.md          评分员与案例撰写（固定模型）
+agents/ti-rater.md          评分员与案例撰写（Claude 格式，VS Code 会为 Copilot 自动转换）
 skills/think-intensity/
   SKILL.md                  提取 → 选择 → 分批 → 评分 → 复评 → 汇总 → 案例回顾 → 报告
   references/               rubric.md、calibration.md
   scripts/                  纯 Python 3，无依赖
+    extract.py              提取 Claude Code 会话
+    extract_copilot.py      提取 VS Code 里的 GitHub Copilot Chat 会话
   assets/                   report.html、i18n/
 docs/                       自评打分表
 ```

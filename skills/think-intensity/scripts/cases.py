@@ -19,7 +19,7 @@ from pathlib import Path
 
 GROUPS = ['中探索性', '高探索性']
 PER_GROUP = {'good': 2, 'bad': 2}
-TURN_KEYS = ('tid', 'ts', 'user', 'claude_head', 'claude', 'claude_flags', 'asked', 'answers', 'actions', 'skills')
+TURN_KEYS = ('tid', 'ts', 'user', 'claude_head', 'claude', 'claude_flags', 'asked', 'answers', 'actions', 'skills', 'autopilot')
 CLIP = 1200
 
 
