@@ -15,7 +15,7 @@ Writes the same per-project JSON files and manifest.json as extract.py, so every
 Usage:
   extract_copilot.py --out DIR [--days 30 | --since YYYY-MM-DD [--until YYYY-MM-DD]]
                      [--include REGEX] [--exclude REGEX] [--vscode-user-dir PATH ...]
-                     [--max-turns-per-project N]
+                     [--max-turns-per-project N] [--label copilot]
 """
 import argparse
 import glob
@@ -284,6 +284,7 @@ def main():
     ap.add_argument('--vscode-user-dir', action='append',
                     help='VS Code "User" data folder; repeatable [auto-detected]')
     ap.add_argument('--max-turns-per-project', type=int, default=0, help='keep the most recent N turns (0 = all)')
+    ap.add_argument('--label', help='prefix project names with "<label>:" (extract_all.py uses this to tell agents apart)')
     a = ap.parse_args()
 
     now = datetime.now(timezone.utc)
@@ -327,7 +328,7 @@ def main():
                 turns.extend(got)
                 session_ep[got[0]['session']] = ENTRYPOINT
                 session_lang[got[0]['session']] = langs
-        ex.add_project(out, manifest, name, turns, session_ep, session_lang,
+        ex.add_project(out, manifest, f'{a.label}:{name}' if a.label else name, turns, session_ep, session_lang,
                        a.max_turns_per_project, default_ep=ENTRYPOINT)
     ex.write_manifest(out, manifest)
 

@@ -9,16 +9,22 @@ Everything stays on this machine: transcripts are read locally, rated by subagen
 
 Paths: `SK` = the folder that contains this SKILL.md (in Claude Code that is `${CLAUDE_PLUGIN_ROOT}/skills/think-intensity`; in GitHub Copilot use the path you loaded this file from). Run directory: `RUN=~/.think-intensity/runs/<YYYY-MM-DD-HHMM>` (create it; on Windows `~` is `%USERPROFILE%`). All scripts are plain Python 3 with no dependencies; run them with `python3 -I` (on Windows without `python3`, use `py -3 -I` or `python -I`).
 
-## Which agent you are running in
-The steps are the same everywhere; three things depend on the host:
+## Agents: whose transcripts, and where this runs
+The plugin is installed in one agent (the **host**) and can rate the transcripts of **every supported agent on this machine**, not only the host's. Step 0 finds them; the user picks which to include.
+
+Supported transcript sources (see `scripts/agents.py`; `detect.py` also lists agents that are found but not supported yet, such as Codex, Hermes, Pi, Antigravity and Copilot CLI):
+
+| Label | Agent | Read from |
+|---|---|---|
+| `claude` | Claude Code | `~/.claude/projects` (`extract.py`) |
+| `copilot` | GitHub Copilot in VS Code | VS Code's Copilot Chat sessions on Windows, macOS, Linux, and the Windows side from WSL (`extract_copilot.py`) |
+
+Only two things depend on the host:
 
 | | Claude Code | GitHub Copilot (VS Code) |
 |---|---|---|
-| Transcripts (Step 1) | `scripts/extract.py` reads `~/.claude/projects` | `scripts/extract_copilot.py` reads VS Code's Copilot Chat sessions (Windows, macOS, Linux and the Windows side from WSL are found automatically; `--vscode-user-dir` overrides) |
 | Rater (Steps 3–5) | the `think-intensity:ti-rater` agent | the `ti-rater` custom agent from this plugin, run as a subagent with Copilot's subagent tool (`runSubagent` / `task`) |
 | Asking the user | `AskUserQuestion` | Copilot's question tool (`askQuestions`) or plain text |
-
-Evaluate the transcripts of the agent you are running in, unless the user names another one (for example "评测我在 Copilot 里的思考强度" inside Claude Code: then use `extract_copilot.py`). The two sources are separate runs; combine them later with Merge mode.
 
 If the rater agent is not available in Copilot (no subagent tool, or `ti-rater` not listed), run each rater as a generic subagent whose prompt is the body of `agents/ti-rater.md` (everything after its frontmatter) followed by the dispatch fields below. Only rate in your own context as a last resort, and then skip Step 4: a re-rating by the same context is not independent.
 Where these steps say to send errors back to a rater (`SendMessage`) and the host cannot continue a finished subagent, start a new rater with the same fields plus the error list, and tell it to fix the existing `out` file instead of starting over.
@@ -32,17 +38,20 @@ Parse from the user's request (defaults in brackets). Which projects and convers
 - `--pdf` to also export a PDF
 - `--no-rerate` to skip the reliability check
 
+## Step 0 — Find the agents on this machine
+```
+python3 -I $SK/scripts/detect.py --days 30
+```
+Show the user the table (agent, sessions in the period, newest date, status) and ask which **ratable** agents to include; default all of them (the `ratable:` line). Mention agents that are found but not supported yet, so the user knows they were seen and skipped. If the user already named agents ("只评 Copilot"), use those and just state it. If the user names an agent that is not supported yet, say so and continue with the others.
+
 ## Step 1 — Extract
 ```
-python3 -I $SK/scripts/extract.py --out $RUN/data --days 30 [--include …] [--exclude …] [--max-turns-per-project N]
+python3 -I $SK/scripts/extract_all.py --out $RUN/data --agents claude,copilot --days 30 [--include …] [--exclude …] [--max-turns-per-project N]
 ```
-GitHub Copilot (same options, plus `--vscode-user-dir PATH` if detection finds nothing):
-```
-python3 -I $SK/scripts/extract_copilot.py --out $RUN/data --days 30 [--include …] [--exclude …] [--max-turns-per-project N]
-```
-Copilot projects are named after the workspace folder; sessions opened with no folder are grouped as `(no-folder)`. Turns that Copilot ran in Autopilot are marked `autopilot`, and questions Autopilot answered for the user are marked as not answered by the user.
+`--agents` takes the chosen labels (or `all`). Project names become `<label>:<project>` (e.g. `copilot:my-app`), so each project shows which agent it came from, and the report scores each agent separately as well as together. Pass `--vscode-user-dir PATH` if Copilot's sessions are not found, `--projects-dir PATH` for Claude Code transcripts kept elsewhere.
+Copilot projects are named after the workspace folder; sessions opened with no folder are grouped as `(no-folder)`. Copilot requests sent by the Try Again button are dropped; turns run in Autopilot are marked `autopilot`, and questions Autopilot answered are marked as not answered by the user.
 `--include/--exclude` only narrow what is extracted; the user still picks in Step 1b.
-Sessions from every interactive front end are included (terminal `cli`, VS Code `claude-vscode`, Desktop, JetBrains …); programmatic `sdk-*` sessions (`claude -p`, Agent SDK — prompts written by scripts) are skipped. Use `--skip-entrypoints ''` to keep them, or `--entrypoints cli,claude-vscode` for an explicit allowlist. Mention `turns_by_entrypoint` and `excluded_sessions` from the output when showing the table in Step 1b.
+Sessions from every interactive front end are included (terminal `cli`, VS Code `claude-vscode`, Desktop, JetBrains …); programmatic `sdk-*` sessions (`claude -p`, Agent SDK — prompts written by scripts) are skipped. Use `--skip-entrypoints ''` to keep them, or `--entrypoints cli,claude-vscode` for an explicit allowlist. Mention the per-agent turn counts, `turns_by_entrypoint` and `excluded_sessions` from the output when showing the table in Step 1b. A session that ran this evaluation is always skipped (it is the evaluation, not the user's work).
 
 ## Step 1b — The user picks the conversations (always, before any rating)
 Never batch or rate before the user has chosen. Show the numbered list:
@@ -110,6 +119,6 @@ python3 -I $SK/scripts/render.py --summary merged/summary.json --out merged/repo
 If `summary.comparable` is false (different rubric versions or rater models), say so: the scores cannot be compared directly.
 
 ## Step 6 — Report back
-Tell the user, briefly and in their language: total /100 and how it splits across the groups (`groups[].points` of `budget`: 低 16.7, 中 33.3, 高 50, so a group with no problems adds 0); the state of each task group (低探索性 / 中探索性 / 高探索性); the weakest dimension and the lowest attitude; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's transcripts of the evaluated agent only: for Claude Code the terminal, IDE extensions and the Desktop Code tab (not claude.ai chats); for GitHub Copilot the Copilot Chat sessions stored by VS Code (not Copilot on github.com, Copilot CLI or other editors).
+Tell the user, briefly and in their language: total /100 and how it splits across the groups (`groups[].points` of `budget`: 低 16.7, 中 33.3, 高 50, so a group with no problems adds 0); the state of each task group (低探索性 / 中探索性 / 高探索性); the weakest dimension and the lowest attitude; when several agents were rated, each agent's total and group states from `agents[]` and where they differ most; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's transcripts of the evaluated agents only: for Claude Code the terminal, IDE extensions and the Desktop Code tab (not claude.ai chats); for GitHub Copilot the Copilot Chat sessions stored by VS Code (not Copilot on github.com, Copilot CLI or other editors).
 
 When the user compares with an earlier run, read both `summary.json` files and compare group states and dimensions, noting any change in rubric version or rater model.

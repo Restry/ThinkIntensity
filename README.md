@@ -2,7 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-A plugin that measures how much critical thinking **you** put into working with an AI coding agent, based on your own local session history. It runs in **Claude Code** and in **GitHub Copilot (VS Code)**, and reads the transcripts of either.
+A plugin that measures how much critical thinking **you** put into working with an AI coding agent, based on your own local session history. It runs in **Claude Code** and in **GitHub Copilot (VS Code)**.
+
+**Install it once, in either agent.** It first looks for every AI coding agent with session history on this machine, lets you pick which to include, then rates them together and scores each agent separately, so you can see where you hand over more of your thinking. Ratable today: Claude Code and GitHub Copilot in VS Code. Codex, Hermes, Pi, Antigravity and Copilot CLI are detected and listed, but not rated yet.
 
 > This is a multi-agent fork of [10XTeams/ThinkIntensity](https://github.com/10XTeams/ThinkIntensity) (MIT). The rubric, scoring and report are upstream's; this fork adds other agents. Supported now: Claude Code, GitHub Copilot in VS Code. Planned: Codex, Hermes, Pi, Antigravity.
 
@@ -98,7 +100,7 @@ You choose which projects and conversations are included, see an estimated token
 <details>
 <summary><b>Scope</b></summary>
 
-Only transcripts stored on **this machine** are read: interactive Claude Code (`~/.claude/projects`, via `extract.py`) or GitHub Copilot Chat in VS Code (`<VS Code user data>/workspaceStorage/*/chatSessions` and `globalStorage/emptyWindowChatSessions`, via `extract_copilot.py`). Each run rates one agent; merge runs to see both. The table below is for Claude Code.
+Only transcripts stored on **this machine** are read: interactive Claude Code (`~/.claude/projects`) and GitHub Copilot Chat in VS Code (`<VS Code user data>/workspaceStorage/*/chatSessions` and `globalStorage/emptyWindowChatSessions`, including the Windows side when run from WSL). One run can include both; project names carry the agent (`claude:…`, `copilot:…`), and the report adds a per-agent comparison. The table below is for Claude Code.
 
 | | |
 |---|---|
@@ -153,6 +155,9 @@ skills/think-intensity/
   SKILL.md                  extract → select → batch → rate → re-rate → aggregate → retell cases → report
   references/               rubric.md, calibration.md
   scripts/                  Python 3, no dependencies
+    agents.py               which agents exist and where their transcripts live
+    detect.py               lists the agents found on this machine
+    extract_all.py          extracts the chosen agents into one data set
     extract.py              Claude Code transcripts
     extract_copilot.py      GitHub Copilot Chat (VS Code) transcripts
   assets/                   report.html, i18n/

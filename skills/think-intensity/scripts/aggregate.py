@@ -91,6 +91,64 @@ def state(group, ps, d):
     return '依从' if m >= 5 else '投降'
 
 
+def group_stats(ps_all):
+    """Per-group scores and the total out of 100 for a set of problems."""
+    groups = defaultdict(list)
+    for p in ps_all:
+        groups[group_of(p)].append(p)
+    G = []
+    for g in ['低探索性', '中探索性', '高探索性']:
+        ps = groups.get(g, [])
+        if not ps:
+            continue
+        d = dims(ps)
+        pf = perf(d)
+        G.append({'group': g, 'n': len(ps), 'dims': d, 'mean': mean_core(d), 'state': state(g, ps, d),
+                  'budget': round(BUDGET[g], 1), 'perf': None if pf is None else round(pf, 3),
+                  'points': round(BUDGET[g] * (pf or 0), 1),
+                  'collab': round(sum(flag(p, 'collab') for p in ps) / len(ps), 2),
+                  'overcontrol': round(sum(flag(p, 'overcontrol') for p in ps) / len(ps), 2)})
+    # total out of 100 = sum of group points; a group with no problems (or too little evidence) adds 0
+    return G, round(sum(g['points'] for g in G), 1)
+
+
+def agent_breakdown(problems, turn_maps, manifests):
+    """Score each agent separately. A problem's agent is the "<label>:" prefix of its project
+    (set by extract_all.py), else of the turns mapped to it; runs made with a single extractor
+    take the manifest's agent."""
+    known = {}
+    for m in manifests:
+        for x in m.get('agents') or []:
+            known[x['label']] = x
+        if m.get('agent') and m['agent'] != 'multi' and not m.get('agents'):
+            lab = {'claude-code': 'claude', 'github-copilot': 'copilot'}.get(m['agent'], m['agent'])
+            known.setdefault(lab, {'id': m['agent'], 'label': lab, 'name': m['agent']})
+    if not known:
+        known['claude'] = {'id': 'claude-code', 'label': 'claude', 'name': 'Claude Code'}   # runs from before agents existed
+    tid_of = defaultdict(list)
+    for tm in turn_maps:
+        for tid, pids in (tm or {}).items():
+            for pid in pids:
+                tid_of[pid].append(tid)
+
+    def label(p):
+        for name in [p.get('project') or ''] + tid_of.get(p['id'], []):
+            if ':' in name and name.split(':', 1)[0] in known:
+                return name.split(':', 1)[0]
+        return next(iter(known)) if len(known) == 1 else '?'
+    by = defaultdict(list)
+    for p in problems:
+        by[label(p)].append(p)
+    out = []
+    for lab, ps in sorted(by.items(), key=lambda x: -len(x[1])):
+        G, total = group_stats(ps)
+        info = known.get(lab, {'id': lab, 'label': lab, 'name': lab})
+        out.append({'id': info['id'], 'label': lab, 'name': info['name'], 'n': len(ps), 'total': total,
+                    'dims': dims(ps), 'groups': [{k: g[k] for k in ('group', 'n', 'state', 'points', 'budget', 'mean')}
+                                                 for g in G]})
+    return out
+
+
 def case(p):
     return {'id': p['id'], 'project': p.get('project'), 'title': p.get('title'), 'level': p['demand']['level'],
             'note': p.get('note', ''),
@@ -143,7 +201,7 @@ def main():
     ap.add_argument('--manifest', action='append', default=[])
     a = ap.parse_args()
 
-    problems, att = [], defaultdict(list)
+    problems, att, turn_maps = [], defaultdict(list), []
     meta = {'rubric': set(), 'model': set(), 'lang': set()}
     for d in a.results:
         for rf in sorted(Path(d).glob('b*.result.json')):
@@ -152,6 +210,7 @@ def main():
             for p in r['problems']:
                 p['_batch'] = tag
             problems += r['problems']
+            turn_maps.append(r.get('turn_map'))
             for k, v in r.get('T', {}).items():
                 if isinstance(v.get('score'), (int, float)):
                     att[k].append((v['score'], len(r['problems']), v.get('reason', ''), v.get('evidence', [])))
@@ -162,24 +221,9 @@ def main():
         raise SystemExit('no results found')
 
     D = dims(problems)
-    groups = defaultdict(list)
-    for p in problems:
-        groups[group_of(p)].append(p)
-    order = ['低探索性', '中探索性', '高探索性']
-    G = []
-    for g in order:
-        ps = groups.get(g, [])
-        if not ps:
-            continue
-        d = dims(ps)
-        pf = perf(d)
-        G.append({'group': g, 'n': len(ps), 'dims': d, 'mean': mean_core(d), 'state': state(g, ps, d),
-                  'budget': round(BUDGET[g], 1), 'perf': None if pf is None else round(pf, 3),
-                  'points': round(BUDGET[g] * (pf or 0), 1),
-                  'collab': round(sum(flag(p, 'collab') for p in ps) / len(ps), 2),
-                  'overcontrol': round(sum(flag(p, 'overcontrol') for p in ps) / len(ps), 2)})
-    # total out of 100 = sum of group points; a group with no problems (or too little evidence) adds 0
-    total = round(sum(g['points'] for g in G), 1)
+    G, total = group_stats(problems)
+    manifests = [json.loads(Path(m).read_text()) for m in a.manifest]
+    AG = agent_breakdown(problems, turn_maps, manifests)
     by_proj = defaultdict(list)
     for p in problems:
         by_proj[p.get('project', '?')].append(p)
@@ -207,7 +251,7 @@ def main():
         'scope': [json.loads(Path(m).read_text()) | {'projects': None} for m in a.manifest],
         'problems': len(problems), 'demand': dict(Counter(p['demand']['level'] for p in problems)),
         'dims': D, 'total': total, 'total_max': 100, 'min_n': MIN_N,
-        'groups': G, 'attitude': T, 'projects': P,
+        'groups': G, 'agents': AG, 'attitude': T, 'projects': P,
         'confirm_use_rate': round(sum(flag(p, 'confirm_use') for p in problems) / len(problems), 3),
         'cases': {'strong': [case(p) for p in strong], 'weak': [case(p) for p in weak]},
         'items': [item(p) for p in problems],
@@ -220,6 +264,10 @@ def main():
     print(f'{len(problems)} problems · total {total}/100 · text lang {"/".join(sorted(meta["lang"]))}')
     for g in G:
         print(f"  {g['group']}: n={g['n']} points={g['points']}/{g['budget']} mean={g['mean']} collab={g['collab']} -> {g['state']}")
+    if len(AG) > 1:
+        for x in AG:
+            print(f"  [{x['label']}] {x['name']}: n={x['n']} total={x['total']}/100 " +
+                  ' '.join(f"{g['group']}={g['state']}" for g in x['groups']))
     if summary.get('agreement'):
         ag = summary['agreement']
         print(f"  agreement n={ag['n']} demand={ag['demand_exact']} " +

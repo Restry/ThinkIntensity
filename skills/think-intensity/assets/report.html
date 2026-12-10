@@ -463,6 +463,15 @@ groups.forEach(g=>{const r=el('div','tspec-row');const nm=el('div','nm');nm.appe
   const sc=el('div','st-cell');sc.append(tag(g.state));r.append(nm,bar,sc);ts.append(r)});
 const lr=el('div','tspec-row labs');const sl=el('div','spec-labs');STATES.forEach(n=>{const b=el('div');b.append(el('b',null,D(n)),el('span',null,SDESC[n]));sl.append(b)});lr.append(el('span'),sl,el('span'));ts.append(lr);
 pos.append(exhibit(L.ex_tspec,[ts]));
+/* several agents in one run: score and state per agent, side by side */
+const AGS=(S.agents||[]).filter(a=>a.n>0);
+if(AGS.length>1){
+  const GS=['低探索性','中探索性','高探索性'];
+  const cell=(a,g)=>{const x=(a.groups||[]).find(y=>y.group===g);if(!x)return txt('—');const c=el('span');c.append(tag(x.state),el('small',null,' '+T('pts',{p:f1(x.points),b:f1(x.budget)})+' · n'+x.n));return c};
+  pos.append(exhibit(L.ex_agents,[table([...L.th_agents,...GS.map(gn)],
+    AGS.map(a=>[el('span','b',a.name),String(a.n),el('span','b',T('pts',{p:f1(a.total),b:'100'})),...GS.map(g=>cell(a,g))]),
+    ['','r','r','','','']),el('p','foot',L.agents_foot)]));
+}
 const expl=el('div','explain');
 const ea=el('div');ea.append(el('h4',null,L.read_spec_h),el('p',null,L.read_spec_intro),
   pts([['mini_low',['回避','过度把控']],['mini_mid',['协作增强','卸载']],['mini_high',['依从','投降']]].map(([k,ss])=>[L[k],ss.map(x=>T('state_with_desc',{st:D(x),desc:SDESC[x]})).join(SEMI)])),

@@ -2,7 +2,9 @@
 
 [English](README.md) · **简体中文**
 
-一个插件：根据你本机的会话记录，评估**你**在和 AI 编程助手协作时投入了多少批判性思维。它能在 **Claude Code** 和 **GitHub Copilot（VS Code）** 里运行，两边的会话记录都能评。
+一个插件：根据你本机的会话记录，评估**你**在和 AI 编程助手协作时投入了多少批判性思维。它能在 **Claude Code** 和 **GitHub Copilot（VS Code）** 里运行。
+
+**只需在其中一个 Agent 里装一次。** 它会先找出本机所有有会话记录的 AI 编程 Agent，让你选要评哪些，然后放在一起评分，同时给每个 Agent 单独算分，让你看出自己在哪个工具上更容易“放手”。目前能评的是 Claude Code 和 VS Code 里的 GitHub Copilot；Codex、Hermes、Pi、Antigravity、Copilot CLI 能检测到并列出来，但暂时还不能评。
 
 > 本仓库是 [10XTeams/ThinkIntensity](https://github.com/10XTeams/ThinkIntensity)（MIT 许可）的多 Agent 版本。评分细则、打分和报告都来自原项目，这里只增加对其他 Agent 的支持。已支持：Claude Code、VS Code 里的 GitHub Copilot。计划支持：Codex、Hermes、Pi、Antigravity。
 
@@ -98,7 +100,7 @@ Think Intensity 按你实际做了什么来告诉你处在哪个位置，而不�
 <details>
 <summary><b>评测范围</b></summary>
 
-只读**本机**的会话记录：交互使用的 Claude Code（`~/.claude/projects`，用 `extract.py` 提取），或 VS Code 里的 GitHub Copilot Chat（VS Code 用户数据目录下的 `workspaceStorage/*/chatSessions` 和 `globalStorage/emptyWindowChatSessions`，用 `extract_copilot.py` 提取）。每次只评一个 Agent，想一起看就用合并模式。下表说的是 Claude Code。
+只读**本机**的会话记录：交互使用的 Claude Code（`~/.claude/projects`）和 VS Code 里的 GitHub Copilot Chat（VS Code 用户数据目录下的 `workspaceStorage/*/chatSessions` 和 `globalStorage/emptyWindowChatSessions`，在 WSL 里运行时也会读 Windows 那边的）。一次可以同时评两个，项目名会带上 Agent 标签（`claude:…`、`copilot:…`），报告里另有各 Agent 对比。下表说的是 Claude Code。
 
 | | |
 |---|---|
@@ -153,6 +155,9 @@ skills/think-intensity/
   SKILL.md                  提取 → 选择 → 分批 → 评分 → 复评 → 汇总 → 案例回顾 → 报告
   references/               rubric.md、calibration.md
   scripts/                  纯 Python 3，无依赖
+    agents.py               登记有哪些 Agent、记录存在哪里
+    detect.py               列出本机检测到的 Agent
+    extract_all.py          把选中的 Agent 提取成一份数据
     extract.py              提取 Claude Code 会话
     extract_copilot.py      提取 VS Code 里的 GitHub Copilot Chat 会话
   assets/                   report.html、i18n/

@@ -9,7 +9,7 @@ project plus manifest.json into --out.
 
 Usage:
   extract.py --out DIR [--days 30 | --since YYYY-MM-DD [--until YYYY-MM-DD]]
-             [--include REGEX] [--exclude REGEX] [--projects-dir PATH]
+             [--include REGEX] [--exclude REGEX] [--projects-dir PATH] [--label claude]
              [--skip-entrypoints sdk- | --entrypoints cli,claude-vscode]
              [--max-turns-per-project N]
 """
@@ -320,6 +320,7 @@ def main():
                     help='comma-separated prefixes of session sources to skip [sdk-]; "" keeps all')
     ap.add_argument('--entrypoints', help='comma-separated allowlist (e.g. cli,claude-vscode); overrides --skip-entrypoints')
     ap.add_argument('--max-turns-per-project', type=int, default=0, help='keep the most recent N turns (0 = all)')
+    ap.add_argument('--label', help='prefix project names with "<label>:" (extract_all.py uses this to tell agents apart)')
     a = ap.parse_args()
 
     now = datetime.now(timezone.utc)
@@ -357,7 +358,8 @@ def main():
                 turns.extend(got)
                 session_ep[got[0]['session']] = ep
                 session_lang[got[0]['session']] = langs
-        add_project(out, manifest, name, turns, session_ep, session_lang, a.max_turns_per_project)
+        add_project(out, manifest, f'{a.label}:{name}' if a.label else name, turns, session_ep, session_lang,
+                    a.max_turns_per_project)
     write_manifest(out, manifest)
 
 
