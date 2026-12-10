@@ -7,7 +7,7 @@ description: Evaluate the user's "think intensity" — the critical thinking the
 
 Everything stays on this machine: transcripts are read locally, rated by subagents under the user's own account, and the report is a local file. Never publish or upload the report or the extracted data unless the user explicitly asks.
 
-Paths: `SK` = the folder that contains this SKILL.md (in Claude Code that is `${CLAUDE_PLUGIN_ROOT}/skills/think-intensity`; in GitHub Copilot use the path you loaded this file from). Run directory: `RUN=~/.think-intensity/runs/<YYYY-MM-DD-HHMM>` (create it; on Windows `~` is `%USERPROFILE%`). All scripts are plain Python 3 with no dependencies; run them with `python3 -I` (on Windows without `python3`, use `py -3 -I` or `python -I`).
+Paths: `SK` = the folder that contains this SKILL.md (in Claude Code that is `${CLAUDE_PLUGIN_ROOT}/skills/think-intensity`; in GitHub Copilot and Antigravity use the path you loaded this file from). The rater's instructions are in `$SK/../../agents/ti-rater.md`. Run directory: `RUN=~/.think-intensity/runs/<YYYY-MM-DD-HHMM>` (create it; on Windows `~` is `%USERPROFILE%`). All scripts are plain Python 3 with no dependencies; run them with `python3 -I` (on Windows without `python3`, use `py -3 -I` or `python -I`).
 
 ## Agents: whose transcripts, and where this runs
 The plugin is installed in one agent (the **host**) and can rate the transcripts of **every supported agent on this machine**, not only the host's. Step 0 finds them; the user picks which to include.
@@ -28,12 +28,12 @@ Hermes conversations held in Feishu chats are named `hermes:feishu-dm` or `herme
 
 Only two things depend on the host:
 
-| | Claude Code | GitHub Copilot (VS Code) |
-|---|---|---|
-| Rater (Steps 3–5) | the `think-intensity:ti-rater` agent | the `ti-rater` custom agent from this plugin, run as a subagent with Copilot's subagent tool (`runSubagent` / `task`) |
-| Asking the user | `AskUserQuestion` | Copilot's question tool (`askQuestions`) or plain text |
+| | Claude Code | GitHub Copilot (VS Code) | Antigravity |
+|---|---|---|---|
+| Rater (Steps 3–5) | the `think-intensity:ti-rater` agent | the `ti-rater` custom agent from this plugin, run as a subagent with Copilot's subagent tool (`runSubagent` / `task`) | a subagent you start with Antigravity's subagent tools (`define_subagent`, then `invoke_subagent`), whose system prompt is the body of `$SK/../../agents/ti-rater.md` and which may read and write files and run commands. Antigravity skips the plugin's own `ti-rater` file because its frontmatter is in Claude Code's format |
+| Asking the user | `AskUserQuestion` | Copilot's question tool (`askQuestions`) or plain text | Antigravity's question tool (`ask_question`) or plain text |
 
-If the rater agent is not available in Copilot (no subagent tool, or `ti-rater` not listed), run each rater as a generic subagent whose prompt is the body of `agents/ti-rater.md` (everything after its frontmatter) followed by the dispatch fields below. Only rate in your own context as a last resort, and then skip Step 4: a re-rating by the same context is not independent.
+If the rater agent is not available (no subagent tool, or `ti-rater` not listed), run each rater as a generic subagent whose prompt is the body of `agents/ti-rater.md` (everything after its frontmatter) followed by the dispatch fields below. Only rate in your own context as a last resort, and then skip Step 4: a re-rating by the same context is not independent.
 Where these steps say to send errors back to a rater (`SendMessage`) and the host cannot continue a finished subagent, start a new rater with the same fields plus the error list, and tell it to fix the existing `out` file instead of starting over.
 
 ## Arguments

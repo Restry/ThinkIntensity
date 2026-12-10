@@ -15,6 +15,12 @@
 ```
 然后说："评测我最近 30 天的思考强度"。
 
+**Antigravity**（应用、IDE 和 CLI 共用同一份安装）
+```
+agy plugin install https://github.com/Restry/ThinkIntensity
+```
+`agy` 会把这个 Claude Code 格式的插件转换后装到 `~/.gemini/config/plugins/think-intensity`。装好后在 Antigravity 的对话里输入 `/think-intensity`，或者直接用大白话说。插件自带的评分员 `ti-rater` 用的是 Claude Code 的写法，Antigravity 会跳过它；技能会改用 Antigravity 自己的子代理，按同一份说明评分。以后更新：先 `agy plugin uninstall think-intensity`，再重新安装。
+
 **GitHub Copilot（VS Code）**
 
 插件功能需要较新的 VS Code，目前还是预览功能。两种装法任选一种：

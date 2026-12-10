@@ -15,6 +15,12 @@ A plugin that measures how much critical thinking **you** put into working with 
 ```
 Then ask: *"Evaluate my think intensity for the last 30 days."*
 
+**Antigravity** (app, IDE and CLI share the install)
+```
+agy plugin install https://github.com/Restry/ThinkIntensity
+```
+`agy` converts the Claude Code plugin and installs it to `~/.gemini/config/plugins/think-intensity`. Then type `/think-intensity` in an Antigravity conversation (or ask in plain words). Antigravity skips the bundled `ti-rater` agent file, whose frontmatter is in Claude Code's format, so the skill starts its raters as Antigravity subagents with the same instructions. Update later with `agy plugin uninstall think-intensity` and install again.
+
 **GitHub Copilot (VS Code)**
 
 Agent plugins are a preview feature of recent VS Code builds. Either:
