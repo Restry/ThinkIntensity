@@ -1,6 +1,6 @@
 {
   "name": "think-intensity",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Think Intensity: evaluate the critical thinking you invest when collaborating with AI coding agents. Finds the agents on this machine (Claude Code, GitHub Copilot in VS Code and CLI, Codex, Hermes, Pi, Antigravity), rates their local transcripts together with parallel rater agents plus a double-rating check, scores each agent, and renders a local HTML/PDF report.",
   "repository": "https://github.com/Restry/ThinkIntensity",
   "license": "MIT"

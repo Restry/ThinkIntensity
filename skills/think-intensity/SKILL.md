@@ -30,7 +30,7 @@ Only two things depend on the host:
 
 | | Claude Code | GitHub Copilot (VS Code) | Antigravity |
 |---|---|---|---|
-| Rater (Steps 3–5) | the `think-intensity:ti-rater` agent | the `ti-rater` custom agent from this plugin, run as a subagent with Copilot's subagent tool (`runSubagent` / `task`) | a subagent you start with Antigravity's subagent tools (`define_subagent`, then `invoke_subagent`), whose system prompt is the body of `$SK/../../agents/ti-rater.md` and which may read and write files and run commands. Antigravity skips the plugin's own `ti-rater` file because its frontmatter is in Claude Code's format |
+| Rater (Steps 3–5) | the `think-intensity:ti-rater` agent, dispatched with model `opus` (the agent file sets no model) | the `ti-rater` custom agent from this plugin, run as a subagent with Copilot's subagent tool (`runSubagent` / `task`) | the plugin's `ti-rater` subagent, run with Antigravity's subagent tool (`invoke_subagent`) |
 | Asking the user | `AskUserQuestion` | Copilot's question tool (`askQuestions`) or plain text | Antigravity's question tool (`ask_question`) or plain text |
 
 If the rater agent is not available (no subagent tool, or `ti-rater` not listed), run each rater as a generic subagent whose prompt is the body of `agents/ti-rater.md` (everything after its frontmatter) followed by the dispatch fields below. Only rate in your own context as a last resort, and then skip Step 4: a re-rating by the same context is not independent.
@@ -94,7 +94,7 @@ prefix: bNN
 verify: $SK/scripts/verify.py
 lang: $LANG
 ```
-Create `$RUN/results` first. When an agent finishes, run `verify.py` on its result yourself; if it fails, send the errors back to that agent (SendMessage) instead of starting a new one. Report progress to the user in one line as batches finish.
+Create `$RUN/results` first. Use the same model for every rater in a run (in Claude Code, `opus`); `aggregate.py` flags runs whose raters used different models as not comparable. When an agent finishes, run `verify.py` on its result yourself; if it fails, send the errors back to that agent (SendMessage) instead of starting a new one. Report progress to the user in one line as batches finish.
 
 ## Step 4 — Re-rate a sample (reliability)
 Unless `--no-rerate`:

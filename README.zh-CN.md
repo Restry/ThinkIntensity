@@ -19,7 +19,7 @@
 ```
 agy plugin install https://github.com/Restry/ThinkIntensity
 ```
-`agy` 会把这个 Claude Code 格式的插件转换后装到 `~/.gemini/config/plugins/think-intensity`。装好后在 Antigravity 的对话里输入 `/think-intensity`，或者直接用大白话说。插件自带的评分员 `ti-rater` 用的是 Claude Code 的写法，Antigravity 会跳过它；技能会改用 Antigravity 自己的子代理，按同一份说明评分。以后更新：先 `agy plugin uninstall think-intensity`，再重新安装。
+`agy` 会把这个 Claude Code 格式的插件转换后装到 `~/.gemini/config/plugins/think-intensity`，技能和评分员 `ti-rater` 都会装上。装好后在 Antigravity 的对话里输入 `/think-intensity`，或者直接用大白话说。以后更新：先 `agy plugin uninstall think-intensity`，再重新安装。
 
 **GitHub Copilot（VS Code）**
 
@@ -156,7 +156,7 @@ Copilot 的记录里，点 **Try Again** 按钮自动发出的请求会被去掉
 ## 目录
 
 ```
-agents/ti-rater.md          评分员与案例撰写（Claude 格式，VS Code 会为 Copilot 自动转换）
+agents/ti-rater.md          评分员与案例撰写（Claude Code、VS Code、Antigravity 共用同一个文件）
 skills/think-intensity/
   SKILL.md                  提取 → 选择 → 分批 → 评分 → 复评 → 汇总 → 案例回顾 → 报告
   references/               rubric.md、calibration.md
