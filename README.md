@@ -4,9 +4,9 @@
 
 A plugin that measures how much critical thinking **you** put into working with an AI coding agent, based on your own local session history. It runs in **Claude Code** and in **GitHub Copilot (VS Code)**.
 
-**Install it once, in either agent.** It first looks for every AI coding agent with session history on this machine, lets you pick which to include, then rates them together and scores each agent separately, so you can see where you hand over more of your thinking. Ratable today: Claude Code and GitHub Copilot in VS Code. Codex, Hermes, Pi, Antigravity and Copilot CLI are detected and listed, but not rated yet.
+**Install it once, in either agent.** It first looks for every AI coding agent with session history on this machine, lets you pick which to include, then rates them together and scores each agent separately, so you can see where you hand over more of your thinking. Ratable today: Claude Code, GitHub Copilot (VS Code), GitHub Copilot CLI, Codex, Hermes Agent, Pi and Antigravity.
 
-> This is a multi-agent fork of [10XTeams/ThinkIntensity](https://github.com/10XTeams/ThinkIntensity) (MIT). The rubric, scoring and report are upstream's; this fork adds other agents. Supported now: Claude Code, GitHub Copilot in VS Code. Planned: Codex, Hermes, Pi, Antigravity.
+> This is a multi-agent fork of [10XTeams/ThinkIntensity](https://github.com/10XTeams/ThinkIntensity) (MIT). The rubric, scoring and report are upstream's; this fork adds other agents: GitHub Copilot (VS Code and CLI), Codex, Hermes Agent, Pi and Antigravity. The plugin itself installs in Claude Code or GitHub Copilot (VS Code).
 
 **Claude Code**
 ```
@@ -100,14 +100,14 @@ You choose which projects and conversations are included, see an estimated token
 <details>
 <summary><b>Scope</b></summary>
 
-Only transcripts stored on **this machine** are read: interactive Claude Code (`~/.claude/projects`) and GitHub Copilot Chat in VS Code (`<VS Code user data>/workspaceStorage/*/chatSessions` and `globalStorage/emptyWindowChatSessions`, including the Windows side when run from WSL). One run can include both; project names carry the agent (`claude:…`, `copilot:…`), and the report adds a per-agent comparison. The table below is for Claude Code.
+Only transcripts stored on **this machine** are read (and, from WSL, the Windows side too): Claude Code `~/.claude/projects`; GitHub Copilot Chat in VS Code `<VS Code user data>/workspaceStorage/*/chatSessions`; Copilot CLI `~/.copilot/session-state`; Codex `~/.codex/sessions`; Hermes `~/.hermes/state.db` (read-only); Pi `~/.pi/agent/sessions`; Antigravity `~/.gemini/antigravity/conversations` (read from a copy). Each extractor leaves out what you did not type yourself: scripted or non-interactive runs, cron and subagent sessions, orchestrated briefs, system notices, and other people's messages in Hermes group chats. One run can include any of them; project names carry the agent (`claude:…`, `codex:…`), and the report adds a per-agent comparison. The table below is for Claude Code.
 
 | | |
 |---|---|
 | ✅ Included | Terminal; VS Code extension and forks (Cursor, Windsurf…); JetBrains; Neovim / Emacs via IDE protocol; Claude Desktop Code tab |
 | ❌ Programmatic | `sdk-*` sessions (`claude -p`, Agent SDK) are excluded by default. This also excludes Agent-SDK front-ends such as Zed (ACP) |
 | ❌ Not local | claude.ai/code and cloud sessions; GitHub Actions; Claude in Slack; regular claude.ai / Desktop chats |
-| ❌ Other tools | Codex, Cursor's own agent, etc. (GitHub Copilot in VS Code has its own extractor; Copilot CLI and Copilot on github.com are not read) |
+| ❌ Other tools | Cursor's own agent, Copilot on github.com, etc. (the agents above have their own extractors) |
 
 For Copilot: requests sent by the **Try Again** button are dropped; turns run in **Autopilot** are marked, and questions Autopilot answered for you are not counted as your decisions.
 
@@ -159,7 +159,12 @@ skills/think-intensity/
     detect.py               lists the agents found on this machine
     extract_all.py          extracts the chosen agents into one data set
     extract.py              Claude Code transcripts
-    extract_copilot.py      GitHub Copilot Chat (VS Code) transcripts
+    extract_copilot.py      GitHub Copilot Chat (VS Code)
+    extract_copilot_cli.py  GitHub Copilot CLI
+    extract_codex.py        Codex
+    extract_hermes.py       Hermes Agent
+    extract_pi.py           Pi
+    extract_antigravity.py  Antigravity
   assets/                   report.html, i18n/
 docs/                       self-assessment scorecard
 ```

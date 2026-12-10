@@ -12,12 +12,19 @@ Paths: `SK` = the folder that contains this SKILL.md (in Claude Code that is `${
 ## Agents: whose transcripts, and where this runs
 The plugin is installed in one agent (the **host**) and can rate the transcripts of **every supported agent on this machine**, not only the host's. Step 0 finds them; the user picks which to include.
 
-Supported transcript sources (see `scripts/agents.py`; `detect.py` also lists agents that are found but not supported yet, such as Codex, Hermes, Pi, Antigravity and Copilot CLI):
+Supported transcript sources (registered in `scripts/agents.py`; each home is searched in the current user's home and, from WSL, in the Windows profiles too):
 
-| Label | Agent | Read from |
-|---|---|---|
-| `claude` | Claude Code | `~/.claude/projects` (`extract.py`) |
-| `copilot` | GitHub Copilot in VS Code | VS Code's Copilot Chat sessions on Windows, macOS, Linux, and the Windows side from WSL (`extract_copilot.py`) |
+| Label | Agent | Read from | Left out |
+|---|---|---|---|
+| `claude` | Claude Code | `~/.claude/projects` (`extract.py`) | `sdk-*` sessions |
+| `copilot` | GitHub Copilot in VS Code | VS Code's Copilot Chat sessions (`extract_copilot.py`) | Try Again requests |
+| `copilot-cli` | GitHub Copilot CLI | `~/.copilot/session-state/*/events.jsonl` (`extract_copilot_cli.py`) | subagent internals, messages sent by agents |
+| `codex` | Codex (CLI, IDE, desktop) | `~/.codex/sessions`, `archived_sessions` (`extract_codex.py`) | non-interactive runs (`codex exec`, MCP) |
+| `hermes` | Hermes Agent | `~/.hermes/state.db`, read-only (`extract_hermes.py`) | cron and subagent sessions, other people's chat messages, system-written prompts |
+| `pi` | Pi | `~/.pi/agent/sessions` (`extract_pi.py`) | orchestrated sessions whose user messages are only a brief file |
+| `antigravity` | Antigravity | `~/.gemini/antigravity/conversations/*.db`, read from a temporary copy (`extract_antigravity.py`) | system notifications, subagent conversations |
+
+Hermes conversations held in Feishu chats are named `hermes:feishu-dm` or `hermes:feishu-group-<chat>`. Hermes in group chats can produce many turns; suggest `sample` mode when it dominates the table.
 
 Only two things depend on the host:
 
@@ -48,7 +55,7 @@ Show the user the table (agent, sessions in the period, newest date, status) and
 ```
 python3 -I $SK/scripts/extract_all.py --out $RUN/data --agents claude,copilot --days 30 [--include …] [--exclude …] [--max-turns-per-project N]
 ```
-`--agents` takes the chosen labels (or `all`). Project names become `<label>:<project>` (e.g. `copilot:my-app`), so each project shows which agent it came from, and the report scores each agent separately as well as together. Pass `--vscode-user-dir PATH` if Copilot's sessions are not found, `--projects-dir PATH` for Claude Code transcripts kept elsewhere.
+`--agents` takes the chosen labels (or `all`). Project names become `<label>:<project>` (e.g. `copilot:my-app`), so each project shows which agent it came from, and the report scores each agent separately as well as together. If an agent's transcripts live somewhere else, pass `--source <label>=PATH` (repeatable), e.g. `--source copilot=/path/to/Code/User` or `--source codex=/path/to/.codex`.
 Copilot projects are named after the workspace folder; sessions opened with no folder are grouped as `(no-folder)`. Copilot requests sent by the Try Again button are dropped; turns run in Autopilot are marked `autopilot`, and questions Autopilot answered are marked as not answered by the user.
 `--include/--exclude` only narrow what is extracted; the user still picks in Step 1b.
 Sessions from every interactive front end are included (terminal `cli`, VS Code `claude-vscode`, Desktop, JetBrains …); programmatic `sdk-*` sessions (`claude -p`, Agent SDK — prompts written by scripts) are skipped. Use `--skip-entrypoints ''` to keep them, or `--entrypoints cli,claude-vscode` for an explicit allowlist. Mention the per-agent turn counts, `turns_by_entrypoint` and `excluded_sessions` from the output when showing the table in Step 1b. A session that ran this evaluation is always skipped (it is the evaluation, not the user's work).
@@ -119,6 +126,6 @@ python3 -I $SK/scripts/render.py --summary merged/summary.json --out merged/repo
 If `summary.comparable` is false (different rubric versions or rater models), say so: the scores cannot be compared directly.
 
 ## Step 6 — Report back
-Tell the user, briefly and in their language: total /100 and how it splits across the groups (`groups[].points` of `budget`: 低 16.7, 中 33.3, 高 50, so a group with no problems adds 0); the state of each task group (低探索性 / 中探索性 / 高探索性); the weakest dimension and the lowest attitude; when several agents were rated, each agent's total and group states from `agents[]` and where they differ most; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's transcripts of the evaluated agents only: for Claude Code the terminal, IDE extensions and the Desktop Code tab (not claude.ai chats); for GitHub Copilot the Copilot Chat sessions stored by VS Code (not Copilot on github.com, Copilot CLI or other editors).
+Tell the user, briefly and in their language: total /100 and how it splits across the groups (`groups[].points` of `budget`: 低 16.7, 中 33.3, 高 50, so a group with no problems adds 0); the state of each task group (低探索性 / 中探索性 / 高探索性); the weakest dimension and the lowest attitude; when several agents were rated, each agent's total and group states from `agents[]` and where they differ most; agreement figures (flag any dimension with exact agreement below 80% as medium confidence); and where the report files are. Point out that results describe behaviour visible in this machine's transcripts of the evaluated agents only: for Claude Code the terminal, IDE extensions and the Desktop Code tab (not claude.ai chats); for the other agents the local stores listed in the table above (not cloud or web sessions such as Copilot on github.com or Codex cloud tasks). Name what each extractor left out (`excluded_sessions`).
 
 When the user compares with an earlier run, read both `summary.json` files and compare group states and dimensions, noting any change in rubric version or rater model.

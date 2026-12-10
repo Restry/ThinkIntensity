@@ -6,7 +6,8 @@ which extractor turns them into Think Intensity turns. detect.py lists what is o
 machine, extract_all.py runs the extractors, aggregate.py names the agents in the report.
 
 To add an agent: write scripts/extract_<agent>.py with the same options and output as
-extract.py (including --label), then set `extractor` here.
+extract.py (including --label), then add an entry here with its `extractor`, `home_opt`
+and `find`. An entry with `extractor: None` is listed by detect.py but not rated.
 """
 import glob
 import importlib.util
@@ -61,27 +62,32 @@ def _in_homes(*rel):
 
 
 AGENTS = [
+    # home_opt: the extractor's option for a custom location (extract_all.py --source <label>=PATH).
     {'id': 'claude-code', 'label': 'claude', 'name': 'Claude Code',
-     'extractor': 'extract.py', 'find': _claude,
+     'extractor': 'extract.py', 'home_opt': '--projects-dir', 'find': _claude,
      'where': '~/.claude/projects'},
     {'id': 'github-copilot', 'label': 'copilot', 'name': 'GitHub Copilot (VS Code)',
-     'extractor': 'extract_copilot.py', 'find': _copilot_vscode,
+     'extractor': 'extract_copilot.py', 'home_opt': '--vscode-user-dir', 'find': _copilot_vscode,
      'where': 'VS Code user data: workspaceStorage/*/chatSessions'},
-    # Detected so the user sees them; no extractor yet.
-    {'id': 'codex', 'label': 'codex', 'name': 'Codex', 'extractor': None,
+    {'id': 'copilot-cli', 'label': 'copilot-cli', 'name': 'GitHub Copilot CLI',
+     'extractor': 'extract_copilot_cli.py', 'home_opt': '--copilot-home',
+     'find': _in_homes(('.copilot', 'session-state', '*', 'events.jsonl')),
+     'where': '~/.copilot/session-state'},
+    {'id': 'codex', 'label': 'codex', 'name': 'Codex',
+     'extractor': 'extract_codex.py', 'home_opt': '--codex-home',
      'find': _in_homes(('.codex', 'sessions', '**', '*.jsonl'), ('.codex', 'archived_sessions', '**', '*.jsonl')),
      'where': '~/.codex/sessions'},
-    {'id': 'copilot-cli', 'label': 'copilot-cli', 'name': 'GitHub Copilot CLI', 'extractor': None,
-     'find': _in_homes(('.copilot', 'session-state', '**', '*.json*')),
-     'where': '~/.copilot/session-state'},
-    {'id': 'hermes', 'label': 'hermes', 'name': 'Hermes Agent', 'extractor': None,
-     'find': _in_homes(('.hermes', 'state.db'), ('.hermes', 'sessions', '*.json*')),
-     'where': '~/.hermes (state.db, sessions/)'},
-    {'id': 'pi', 'label': 'pi', 'name': 'Pi', 'extractor': None,
+    {'id': 'hermes', 'label': 'hermes', 'name': 'Hermes Agent',
+     'extractor': 'extract_hermes.py', 'home_opt': '--hermes-home',
+     'find': _in_homes(('.hermes', 'state.db')),
+     'where': '~/.hermes/state.db'},
+    {'id': 'pi', 'label': 'pi', 'name': 'Pi',
+     'extractor': 'extract_pi.py', 'home_opt': '--pi-home',
      'find': _in_homes(('.pi', 'agent', 'sessions', '*', '*.jsonl')),
      'where': '~/.pi/agent/sessions'},
-    {'id': 'antigravity', 'label': 'antigravity', 'name': 'Antigravity', 'extractor': None,
-     'find': _in_homes(('.gemini', 'antigravity', 'conversations', '*')),
+    {'id': 'antigravity', 'label': 'antigravity', 'name': 'Antigravity',
+     'extractor': 'extract_antigravity.py', 'home_opt': '--antigravity-home',
+     'find': _in_homes(('.gemini', 'antigravity', 'conversations', '*.db')),
      'where': '~/.gemini/antigravity/conversations'},
 ]
 BY_KEY = {k: a for a in AGENTS for k in (a['id'], a['label'])}

@@ -10,7 +10,7 @@ Usage:
   extract_all.py --out DIR [--agents claude,copilot | --agents all]
                  [--days 30 | --since YYYY-MM-DD [--until YYYY-MM-DD]]
                  [--include REGEX] [--exclude REGEX] [--max-turns-per-project N]
-                 [--vscode-user-dir PATH ...] [--projects-dir PATH]
+                 [--source LABEL=PATH ...]
 `--agents all` (the default) takes every supported agent that detect.py finds with
 sessions in the period.
 """
@@ -48,8 +48,8 @@ def main():
     ap.add_argument('--include')
     ap.add_argument('--exclude')
     ap.add_argument('--max-turns-per-project', type=int, default=0)
-    ap.add_argument('--vscode-user-dir', action='append', help='passed to extract_copilot.py')
-    ap.add_argument('--projects-dir', help='passed to extract.py')
+    ap.add_argument('--source', action='append', default=[], metavar='LABEL=PATH',
+                    help='custom transcript location for one agent, e.g. copilot=/path/to/Code/User; repeatable')
     a = ap.parse_args()
 
     if a.agents.strip() == 'all':
@@ -69,6 +69,14 @@ def main():
     if not chosen:
         sys.exit('No supported agent with sessions in the period. Run detect.py to see what is on this machine.')
 
+    custom = {}
+    for item in a.source:
+        lab, _, path = item.partition('=')
+        entry = ag.lookup(lab.strip())
+        if not entry or not path:
+            sys.exit(f'--source expects LABEL=PATH with a known label, got "{item}"')
+        custom.setdefault(entry['label'], []).append(path)
+
     out = Path(a.out)
     parts = out / '.parts'
     if parts.exists():
@@ -84,11 +92,11 @@ def main():
     for entry in chosen:
         dst = parts / entry['label']
         cmd = [sys.executable, '-I', str(HERE / entry['extractor']), '--out', str(dst), '--label', entry['label'], *common]
-        if entry['extractor'] == 'extract.py' and a.projects_dir:
-            cmd += ['--projects-dir', a.projects_dir]
-        if entry['extractor'] == 'extract_copilot.py':
-            for d in a.vscode_user_dir or []:
-                cmd += ['--vscode-user-dir', d]
+        paths = custom.get(entry['label'], [])
+        if entry['extractor'] == 'extract.py':
+            paths = paths[-1:]                       # extract.py reads a single projects folder
+        for path in paths:
+            cmd += [entry['home_opt'], path]
         r = subprocess.run(cmd, capture_output=True, text=True)
         if r.returncode != 0:
             print(f'[{entry["label"]}] extractor failed, skipped:\n{r.stderr.strip()[-800:]}', file=sys.stderr)
@@ -104,7 +112,7 @@ def main():
         for k, v in m.get('excluded_sessions', {}).items():
             merged['excluded_sessions'][f"{entry['label']}:{k}"] = v
         merged['entrypoint_filter'][entry['label']] = m.get('entrypoint_filter')
-        merged['sources'][entry['label']] = m.get('sources') or [a.projects_dir or str(Path.home() / '.claude' / 'projects')]
+        merged['sources'][entry['label']] = m.get('sources') or custom.get(entry['label']) or [entry['where']]
         agents_meta.append({'id': entry['id'], 'label': entry['label'], 'name': entry['name'],
                             'turns': m.get('total_turns', 0), 'projects': len(m['projects'])})
     if merged is None:

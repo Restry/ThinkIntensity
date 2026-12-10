@@ -4,9 +4,9 @@
 
 一个插件：根据你本机的会话记录，评估**你**在和 AI 编程助手协作时投入了多少批判性思维。它能在 **Claude Code** 和 **GitHub Copilot（VS Code）** 里运行。
 
-**只需在其中一个 Agent 里装一次。** 它会先找出本机所有有会话记录的 AI 编程 Agent，让你选要评哪些，然后放在一起评分，同时给每个 Agent 单独算分，让你看出自己在哪个工具上更容易“放手”。目前能评的是 Claude Code 和 VS Code 里的 GitHub Copilot；Codex、Hermes、Pi、Antigravity、Copilot CLI 能检测到并列出来，但暂时还不能评。
+**只需在其中一个 Agent 里装一次。** 它会先找出本机所有有会话记录的 AI 编程 Agent，让你选要评哪些，然后放在一起评分，同时给每个 Agent 单独算分，让你看出自己在哪个工具上更容易“放手”。目前能评：Claude Code、GitHub Copilot（VS Code）、GitHub Copilot CLI、Codex、Hermes Agent、Pi、Antigravity。
 
-> 本仓库是 [10XTeams/ThinkIntensity](https://github.com/10XTeams/ThinkIntensity)（MIT 许可）的多 Agent 版本。评分细则、打分和报告都来自原项目，这里只增加对其他 Agent 的支持。已支持：Claude Code、VS Code 里的 GitHub Copilot。计划支持：Codex、Hermes、Pi、Antigravity。
+> 本仓库是 [10XTeams/ThinkIntensity](https://github.com/10XTeams/ThinkIntensity)（MIT 许可）的多 Agent 版本。评分细则、打分和报告都来自原项目，这里增加了对其他 Agent 的支持：GitHub Copilot（VS Code 和 CLI）、Codex、Hermes Agent、Pi、Antigravity。插件本身装在 Claude Code 或 GitHub Copilot（VS Code）里。
 
 **Claude Code**
 ```
@@ -100,14 +100,14 @@ Think Intensity 按你实际做了什么来告诉你处在哪个位置，而不�
 <details>
 <summary><b>评测范围</b></summary>
 
-只读**本机**的会话记录：交互使用的 Claude Code（`~/.claude/projects`）和 VS Code 里的 GitHub Copilot Chat（VS Code 用户数据目录下的 `workspaceStorage/*/chatSessions` 和 `globalStorage/emptyWindowChatSessions`，在 WSL 里运行时也会读 Windows 那边的）。一次可以同时评两个，项目名会带上 Agent 标签（`claude:…`、`copilot:…`），报告里另有各 Agent 对比。下表说的是 Claude Code。
+只读**本机**的会话记录（在 WSL 里运行时也读 Windows 那边的）：Claude Code `~/.claude/projects`；VS Code 里的 GitHub Copilot Chat `<VS Code 用户数据>/workspaceStorage/*/chatSessions`；Copilot CLI `~/.copilot/session-state`；Codex `~/.codex/sessions`；Hermes `~/.hermes/state.db`（只读打开）；Pi `~/.pi/agent/sessions`；Antigravity `~/.gemini/antigravity/conversations`（读取副本）。每个提取脚本都会去掉不是你亲手输入的内容：脚本或非交互的运行、定时任务和子代理会话、编排器下发的任务说明、系统通知，以及 Hermes 群聊里别人的消息。一次可以同时评多个，项目名带 Agent 标签（`claude:…`、`codex:…`），报告里另有各 Agent 对比。下表说的是 Claude Code。
 
 | | |
 |---|---|
 | ✅ 包含 | 终端；VS Code 扩展及 Cursor、Windsurf 等；JetBrains；通过 IDE 协议接入的 Neovim / Emacs；Claude Desktop 的 Code 标签页 |
 | ❌ 程序化调用 | `sdk-*` 会话（`claude -p`、Agent SDK）默认排除，Zed（ACP）等基于 Agent SDK 的前端也因此被排除 |
 | ❌ 不在本机 | claude.ai/code 与云端会话；GitHub Actions；Slack 里的 Claude；claude.ai / Desktop 普通聊天 |
-| ❌ 其他工具 | Codex、Cursor 自带的 Agent 等（VS Code 里的 GitHub Copilot 有单独的提取脚本；Copilot CLI 和 github.com 上的 Copilot 不读） |
+| ❌ 其他工具 | Cursor 自带的 Agent、github.com 上的 Copilot 等（上面列出的 Agent 各有提取脚本） |
 
 Copilot 的记录里，点 **Try Again** 按钮自动发出的请求会被去掉；开着 **Autopilot** 的轮次会单独标出，Autopilot 替你回答的选择题不算你的决定。
 
@@ -159,7 +159,12 @@ skills/think-intensity/
     detect.py               列出本机检测到的 Agent
     extract_all.py          把选中的 Agent 提取成一份数据
     extract.py              提取 Claude Code 会话
-    extract_copilot.py      提取 VS Code 里的 GitHub Copilot Chat 会话
+    extract_copilot.py      GitHub Copilot Chat（VS Code）
+    extract_copilot_cli.py  GitHub Copilot CLI
+    extract_codex.py        Codex
+    extract_hermes.py       Hermes Agent
+    extract_pi.py           Pi
+    extract_antigravity.py  Antigravity
   assets/                   report.html、i18n/
 docs/                       自评打分表
 ```

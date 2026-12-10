@@ -7,7 +7,7 @@
     {
       "name": "think-intensity",
       "source": "./",
-      "description": "Evaluate the critical thinking you invest when working with an AI coding agent (Claude Code, GitHub Copilot in VS Code): five dimensions, five attitudes, a reliance spectrum by task type, local HTML/PDF report."
+      "description": "Evaluate the critical thinking you invest when working with AI coding agents (Claude Code, GitHub Copilot, Codex, Hermes, Pi, Antigravity): five dimensions, five attitudes, a reliance spectrum by task type, per-agent scores, local HTML/PDF report."
     }
   ]
 }
