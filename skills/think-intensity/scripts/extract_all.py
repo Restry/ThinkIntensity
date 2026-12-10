@@ -112,6 +112,7 @@ def main():
         for k, v in m.get('excluded_sessions', {}).items():
             merged['excluded_sessions'][f"{entry['label']}:{k}"] = v
         merged['entrypoint_filter'][entry['label']] = m.get('entrypoint_filter')
+        merged['redacted'] = merged.get('redacted', 0) + m.get('redacted', 0)
         merged['sources'][entry['label']] = m.get('sources') or custom.get(entry['label']) or [entry['where']]
         agents_meta.append({'id': entry['id'], 'label': entry['label'], 'name': entry['name'],
                             'turns': m.get('total_turns', 0), 'projects': len(m['projects'])})

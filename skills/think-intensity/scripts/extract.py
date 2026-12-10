@@ -264,15 +264,29 @@ def main_lang(projects):
     return {'primary': next(iter(shares)), 'shares': shares}
 
 
+def _load_redact():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('ti_redact', Path(__file__).with_name('redact.py'))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+_redact = _load_redact()
+
+
 def add_project(out, manifest, name, turns, session_ep, session_lang, max_turns=0, default_ep='cli'):
     """Write one project's turns to <out>/<name>.json and record it in the manifest.
-    Shared by every source extractor (Claude Code, GitHub Copilot, ...)."""
+    Shared by every source extractor (Claude Code, GitHub Copilot, ...). Secrets in the text
+    (tokens, keys, passwords, ...) are masked here, so no extractor writes them out."""
     if not turns:
         return
     turns.sort(key=lambda t: t['ts'])
     if max_turns:
         turns = turns[-max_turns:]
     finish(turns)
+    turns, masked = _redact.redact_obj(turns)
+    manifest['redacted'] = manifest.get('redacted', 0) + masked
     for i, t in enumerate(turns, 1):
         t['tid'] = f'{name}#{i:04d}'                   # globally unique: full project name + sequence
     fname = re.sub(r'[^A-Za-z0-9_.-]', '_', name) + '.json'
@@ -301,8 +315,10 @@ def write_manifest(out, manifest):
     manifest['lang'] = main_lang(manifest['projects'])
     manifest['est_tokens'] = int(tot_c * 1.15)          # rater reading + writing, observed ~1.1–1.2 tokens per char
     (out / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+    manifest.setdefault('redacted', 0)
     print(json.dumps({k: manifest[k] for k in ('since', 'until', 'total_turns', 'total_chars', 'est_tokens',
-                                               'turns_by_entrypoint', 'excluded_sessions', 'lang')}, ensure_ascii=False))
+                                               'turns_by_entrypoint', 'excluded_sessions', 'redacted', 'lang')},
+                     ensure_ascii=False))
     for n, p in sorted(manifest['projects'].items(), key=lambda x: -x[1]['chars']):
         print(f"  {n}: {p['turns']} turns, {p['chars']} chars")
 
