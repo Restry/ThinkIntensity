@@ -23,7 +23,7 @@
  "s": {
   "pdf_hint": "Choose \"Save as PDF\" in the print dialog",
   "pdf_btn": "Export PDF",
-  "src": "Source: local Claude Code transcripts, {since} to {until}, n = {n} problems; rubric v{ver}.",
+  "src": "Source: local AI coding agent transcripts, {since} to {until}, n = {n} problems; rubric v{ver}.",
   "exhibit_no": "Exhibit {no}",
   "na": "N/A",
   "with_score": "{t} ({s})",

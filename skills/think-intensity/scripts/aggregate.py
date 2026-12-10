@@ -149,6 +149,12 @@ def agent_breakdown(problems, turn_maps, manifests):
     return out
 
 
+def span(manifests):
+    days = [d for m in manifests for p in (m.get('projects') or {}).values()
+            for s in (p.get('sessions') or {}).values() for d in (s.get('first'), s.get('last')) if d]
+    return {'first': min(days)[:10], 'last': max(days)[:10]} if days else None
+
+
 def case(p):
     return {'id': p['id'], 'project': p.get('project'), 'title': p.get('title'), 'level': p['demand']['level'],
             'note': p.get('note', ''),
@@ -248,7 +254,9 @@ def main():
         'rubric_version': sorted(meta['rubric']), 'rater_model': sorted(meta['model']),
         'comparable': len(meta['rubric']) == 1 and len(meta['model']) == 1,
         'lang': sorted(meta['lang'])[0] if len(meta['lang']) == 1 else None, 'text_langs': sorted(meta['lang']),
-        'scope': [json.loads(Path(m).read_text()) | {'projects': None} for m in a.manifest],
+        'scope': [m | {'projects': None} for m in manifests],
+        # when the rated conversations actually happened (the scope holds the requested window)
+        'span': span(manifests),
         'problems': len(problems), 'demand': dict(Counter(p['demand']['level'] for p in problems)),
         'dims': D, 'total': total, 'total_max': 100, 'min_n': MIN_N,
         'groups': G, 'agents': AG, 'attitude': T, 'projects': P,

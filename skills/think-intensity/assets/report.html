@@ -329,6 +329,9 @@ const short=p=>(p||'').replace(/^my-todo-/,'');
 const tag=s=>el('span','tag s-'+s,D(s));
 const sc=S.scope||[];const since=sc.map(x=>x.since).filter(Boolean).sort()[0]||'?',until=sc.map(x=>x.until).filter(Boolean).sort().pop()||'?';
 const SRC=T('src',{since,until,n:S.problems,ver:S.rubric_version.join('/')});
+/* the dates conversations actually happened; the year shows when the span crosses one */
+const p0=(S.span&&S.span.first)||since,p1=(S.span&&S.span.last)||until;
+const PERIOD=p0.slice(0,4)===p1.slice(0,4)?`${p0.slice(5)} – ${p1.slice(5)}`:`${p0} – ${p1}`;
 const SCORE=(v,n)=>{const s=el('span');if(v==null){s.textContent='—';s.className='muted';return s}
   s.append(txt(f1(v)));if(n!=null)s.append(el('small',null,'n'+n));
   if(n!=null&&n<3)s.classList.add('weak');else if(v<5)s.classList.add('lo');else if(v>=8)s.classList.add('hi');return s};
@@ -382,7 +385,7 @@ if(projs.length&&projs[0].mean<8&&projs.length>1){const p=projs[0];const w=['独
 /* cover */
 const cover=el('header','cover');const ct=el('div','cover-top');ct.append(el('span',null,'THINK INTENSITY ASSESSMENT'));if(S.assessed_at)ct.append(el('span','when',T('cover_assessed',{t:S.assessed_at})));ct.append(el('span',null,L.cover_private));
 cover.append(ct,el('h1',null,L.cover_h1),el('p','lead',L.cover_lead));
-const facts=el('div','facts');[[`${f1(S.total)}`,L.fact_total],[String(S.problems),L.fact_n],[`${since.slice(5)} – ${until.slice(5)}`,L.fact_period],[String(actions.filter(a=>a.pri!=='keep').length),L.fact_pri]]
+const facts=el('div','facts');[[`${f1(S.total)}`,L.fact_total],[String(S.problems),L.fact_n],[PERIOD,L.fact_period],[String(actions.filter(a=>a.pri!=='keep').length),L.fact_pri]]
   .forEach(([v,l])=>{const d=el('div');d.append(el('b',null,v),el('span',null,l));facts.append(d)});
 cover.append(facts);app.append(cover,inner);
 if(!S.comparable)inner.append(el('p','warn-line',L.not_comparable));

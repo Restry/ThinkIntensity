@@ -23,7 +23,7 @@
  "s": {
   "pdf_hint": "在打印窗口中选择“存储为 PDF”",
   "pdf_btn": "导出 PDF",
-  "src": "来源：本机 Claude Code 对话记录，{since} 至 {until}，n = {n} 个问题；细则 v{ver}。",
+  "src": "来源：本机 AI 编程助手对话记录，{since} 至 {until}，n = {n} 个问题；细则 v{ver}。",
   "exhibit_no": "图表 {no}",
   "na": "不适用",
   "with_score": "{t}（{s}）",
